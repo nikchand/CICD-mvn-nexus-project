@@ -46,20 +46,35 @@ CICD-mvn-nexus-project/
   * `github-pat` → GitHub Personal Access Token
   * `nexus-credentials-id` → Nexus username/password
 
-## Pipeline Stages
+## Pipeline Stages & Commands
 
 1. **Checkout SCM**
 
-   * Jenkins clones the GitHub repo using PAT credentials.
-2. **Build WAR**
+   ```bash
+   git clone https://github.com/nikchand/CICD-mvn-nexus-project.git
+   # or Jenkins pipeline SCM checkout with credentials
+   ```
 
-   * Maven builds the WAR artifact from `pom.xml`.
-3. **Upload to Nexus**
+2. **Build WAR with Maven**
 
-   * WAR file is uploaded to the configured Nexus Maven repository.
+   ```bash
+   mvn clean package
+   # Output: target/myapp-1.0-SNAPSHOT.war
+   ```
+
+3. **Upload WAR to Nexus**
+
+   ```bash
+   curl -v -u $NEXUS_USER:$NEXUS_PASS \
+   --upload-file target/myapp-1.0-SNAPSHOT.war \
+   http://<NEXUS_EC2_IP>:8081/repository/maven-releases-nik/myapp/1.0-SNAPSHOT/myapp-1.0-SNAPSHOT.war
+   ```
+
 4. **Deploy via Ansible**
 
-   * Ansible playbook deploys the WAR to target EC2 instances or containers.
+   ```bash
+   ansible-playbook ansible/deploy.yml -i ansible/inventory
+   ```
 
 ## Jenkins Pipeline Configuration
 
@@ -72,7 +87,13 @@ CICD-mvn-nexus-project/
 
 ## How to Run
 
-1. Push the latest code including `Jenkinsfile` to GitHub.
+1. Push the latest code including `Jenkinsfile` to GitHub:
+
+   ```bash
+   git add Jenkinsfile
+   git commit -m "Add Jenkins pipeline"
+   git push origin main
+   ```
 2. Configure Jenkins pipeline as above.
 3. Click **Build Now** in Jenkins.
 4. Monitor console output for:
