@@ -1,0 +1,22 @@
+---
+- name: Deploy WAR to Tomcat
+  hosts: appserver
+  become: true
+
+  tasks:
+    - name: Install Java
+      ansible.builtin.yum:
+        name: java-17-amazon-corretto
+        state: present
+
+    - name: Ensure Tomcat is running
+      ansible.builtin.service:
+        name: tomcat
+        state: started
+        enabled: true
+
+    - name: Download WAR from Nexus
+      ansible.builtin.get_url:
+        url: "http://54.227.21.154:8081/repository/maven-releases-nik/myapp/1.0-SNAPSHOT/myapp-1.0-SNAPSHOT.war"
+        dest: "/opt/tomcat/webapps/myapp.war"
+
