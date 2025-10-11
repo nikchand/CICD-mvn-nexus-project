@@ -3,11 +3,13 @@ pipeline {
 
     environment {
         PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  
-        NEXUS_URL = "http://34.227.103.6:8081"
+        NEXUS_URL = "34.227.103.6:8081"       // remove http://
         NEXUS_CRED_ID = "nexus-creds"
         NEXUS_REPO = "maven-releases-nik"
         GROUP_ID = "com.example"
         ARTIFACT_ID = "myapp"
+        VERSION = ""
+        WAR_FILE = ""
     }
 
     stages {
@@ -28,21 +30,20 @@ pipeline {
         stage('Set WAR Path and Version') {
             steps {
                 script {
-                    // Get project version
+                    // Read version from pom.xml using shell if readMavenPom is not available
                     env.VERSION = sh(
-                        script: "mvn help:evaluate -Dexpression=project.version -q -DforceStdout",
+                        script: "grep -m1 '<version>' pom.xml | head -1 | sed 's/.*<version>\\(.*\\)<\\/version>.*/\\1/'",
                         returnStdout: true
                     ).trim()
-                    echo "Project version: ${env.VERSION}"
 
-                    // Find WAR dynamically
-                    def warFiles = sh(script: "ls target/*.war", returnStdout: true).trim().split("\n")
-                    if (warFiles.length == 0) {
-                        error "No WAR file found in target/"
+                    env.WAR_FILE = "target/${ARTIFACT_ID}-${env.VERSION}.war"
+
+                    // Check if WAR exists
+                    if (!fileExists(env.WAR_FILE)) {
+                        error "WAR file does not exist: ${env.WAR_FILE}"
                     }
 
-                    // Set env variable for next stages
-                    env.WAR_FILE = warFiles[0]
+                    echo "Project version: ${env.VERSION}"
                     echo "WAR file path: ${env.WAR_FILE}"
                 }
             }
@@ -51,10 +52,6 @@ pipeline {
         stage('Upload to Nexus') {
             steps {
                 script {
-                    if (!fileExists(env.WAR_FILE)) {
-                        error "WAR file does not exist: ${env.WAR_FILE}"
-                    }
-
                     nexusArtifactUploader(
                         nexusVersion: 'nexus3',
                         protocol: 'http',
@@ -67,7 +64,7 @@ pipeline {
                             [
                                 artifactId: "${ARTIFACT_ID}",
                                 classifier: '',
-                                file: "${env.WAR_FILE}",
+                                file: "${WAR_FILE}",
                                 type: 'war'
                             ]
                         ]
