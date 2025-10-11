@@ -5,7 +5,6 @@ pipeline {
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
         NEXUS_CRED_ID = "nexus-credentials-id"
-        PATH = "/usr/bin:$PATH"   // Ensure Jenkins sees mvn
     }
 
     stages {
@@ -19,7 +18,7 @@ pipeline {
 
         stage('Build WAR') {
             steps {
-                sh 'mvn clean package'
+                sh '/usr/bin/mvn clean package'
             }
         }
 
@@ -31,7 +30,7 @@ pipeline {
                     nexusUrl: "${NEXUS_URL}",
                     repository: "${NEXUS_REPO}",
                     groupId: 'com.example',
-                    version: '1.0',
+                    version: '1.0',  // Release version
                     credentialsId: "${NEXUS_CRED_ID}",
                     artifacts: [
                         [
