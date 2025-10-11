@@ -5,6 +5,7 @@ pipeline {
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
         NEXUS_CRED_ID = "nexus-credentials-id"
+        PATH = "/usr/bin:$PATH"   // Ensure Jenkins sees mvn
     }
 
     stages {
