@@ -2,11 +2,10 @@ pipeline {
     agent any
 
     environment {
-        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Add Maven binary path
+        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Ensure Maven is in PATH
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
-        NEXUS_CRED_ID = "nexus-creds"
-        MAVEN_CMD = "/usr/bin/mvn"  // full path to Maven
+        NEXUS_CRED_ID = "nexus-creds"   // Updated to match your Jenkins credential
     }
 
     stages {
@@ -20,26 +19,27 @@ pipeline {
 
         stage('Build WAR') {
             steps {
-                // Build with Maven and set release version to 1.0
-                sh "${env.MAVEN_CMD} clean package -Drevision=1.0"
+                // Use full Maven path and build the project
+                sh '/usr/bin/mvn clean package'
             }
         }
 
         stage('Upload to Nexus') {
             steps {
+                // Upload the WAR file that Maven actually created
                 nexusArtifactUploader(
                     nexusVersion: 'nexus3',
                     protocol: 'http',
-                    nexusUrl: "${env.NEXUS_URL}",
-                    repository: "${env.NEXUS_REPO}",
+                    nexusUrl: '34.227.103.6:8081',
+                    repository: 'maven-releases-nik',
                     groupId: 'com.example',
-                    version: '1.0',
-                    credentialsId: "${env.NEXUS_CRED_ID}",
+                    version: '1.0-SNAPSHOT',   // Matches the generated WAR
+                    credentialsId: 'nexus-creds',
                     artifacts: [
                         [
                             artifactId: 'myapp',
                             classifier: '',
-                            file: 'target/myapp-1.0.war',
+                            file: 'target/myapp-1.0-SNAPSHOT.war',  // Correct WAR file
                             type: 'war'
                         ]
                     ]
