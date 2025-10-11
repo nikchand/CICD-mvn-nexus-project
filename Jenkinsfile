@@ -5,7 +5,6 @@ pipeline {
         PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_CRED_ID = "nexus-creds"
-        WAR_FILE = "" // will set dynamically
         NEXUS_REPO = "maven-releases-nik"
         GROUP_ID = "com.example"
         ARTIFACT_ID = "myapp"
@@ -29,38 +28,46 @@ pipeline {
         stage('Set WAR Path and Version') {
             steps {
                 script {
-                    // Use Maven help plugin to get project version
-                    env.VERSION = sh(
+                    // Get version from Maven
+                    def version = sh(
                         script: "mvn help:evaluate -Dexpression=project.version -q -DforceStdout",
                         returnStdout: true
                     ).trim()
+                    echo "Project version: ${version}"
 
-                    env.WAR_FILE = "target/${ARTIFACT_ID}-${env.VERSION}.war"
+                    // Set environment variables explicitly
+                    env.VERSION = version
+                    env.WAR_FILE = "target/${env.ARTIFACT_ID}-${env.VERSION}.war"
                     echo "WAR file path: ${env.WAR_FILE}"
-                    echo "Project version: ${env.VERSION}"
                 }
             }
         }
 
         stage('Upload to Nexus') {
             steps {
-                nexusArtifactUploader(
-                    nexusVersion: 'nexus3',
-                    protocol: 'http',
-                    nexusUrl: "${NEXUS_URL}",
-                    repository: "${NEXUS_REPO}",
-                    groupId: "${GROUP_ID}",
-                    version: "${VERSION}",
-                    credentialsId: "${NEXUS_CRED_ID}",
-                    artifacts: [
-                        [
-                            artifactId: "${ARTIFACT_ID}",
-                            classifier: '',
-                            file: "${WAR_FILE}",
-                            type: 'war'
+                script {
+                    if (!fileExists(env.WAR_FILE)) {
+                        error "WAR file does not exist: ${env.WAR_FILE}"
+                    }
+
+                    nexusArtifactUploader(
+                        nexusVersion: 'nexus3',
+                        protocol: 'http',
+                        nexusUrl: env.NEXUS_URL,
+                        repository: env.NEXUS_REPO,
+                        groupId: env.GROUP_ID,
+                        version: env.VERSION,
+                        credentialsId: env.NEXUS_CRED_ID,
+                        artifacts: [
+                            [
+                                artifactId: env.ARTIFACT_ID,
+                                classifier: '',
+                                file: env.WAR_FILE,
+                                type: 'war'
+                            ]
                         ]
-                    ]
-                )
+                    )
+                }
             }
         }
 
