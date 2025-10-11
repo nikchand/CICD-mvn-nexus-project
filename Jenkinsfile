@@ -9,6 +9,7 @@ pipeline {
         NEXUS_REPO = "maven-releases-nik"
         GROUP_ID = "com.example"
         ARTIFACT_ID = "myapp"
+        VERSION = "" // will set dynamically
     }
 
     stages {
@@ -29,9 +30,12 @@ pipeline {
         stage('Set WAR Path and Version') {
             steps {
                 script {
-                    // read pom.xml to get version
-                    def pom = readMavenPom file: 'pom.xml'
-                    env.VERSION = pom.version
+                    // Extract version from pom.xml using grep/sed
+                    env.VERSION = sh(
+                        script: "grep -m1 '<version>' pom.xml | head -1 | sed 's/.*<version>\\(.*\\)<\\/version>.*/\\1/'",
+                        returnStdout: true
+                    ).trim()
+
                     env.WAR_FILE = "target/${ARTIFACT_ID}-${env.VERSION}.war"
                     echo "WAR file path: ${env.WAR_FILE}"
                 }
