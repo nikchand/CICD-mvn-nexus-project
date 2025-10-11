@@ -1,5 +1,10 @@
 pipeline {
-    agent any
+    agent {
+        docker {
+            image 'maven:3.9.5-openjdk-11'   // Maven pre-installed image
+            args '-v $HOME/.m2:/root/.m2'    // Optional: cache Maven dependencies
+        }
+    }
 
     environment {
         NEXUS_URL = "http://34.227.103.6:8081"
@@ -11,14 +16,14 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: 'main',
-                    credentialsId: 'jenkins-ssh-key',
+                    credentialsId: 'jenkins-ssh-key',   // GitHub SSH key
                     url: 'git@github.com:nikchand/CICD-mvn-nexus-project.git'
             }
         }
 
         stage('Build WAR') {
             steps {
-                sh 'mvn clean package'
+                sh 'mvn clean package'   // Build the release WAR
             }
         }
 
@@ -27,16 +32,16 @@ pipeline {
                 nexusArtifactUploader(
                     nexusVersion: 'nexus3',
                     protocol: 'http',
-                    nexusUrl: '34.227.103.6:8081',
-                    repository: 'maven-releases-nik',
+                    nexusUrl: "${NEXUS_URL}",
+                    repository: "${NEXUS_REPO}",
                     groupId: 'com.example',
-                    version: '1.0-SNAPSHOT',
-                    credentialsId: 'nexus-credentials-id',
+                    version: '1.0',                       // Release version
+                    credentialsId: "${NEXUS_CRED_ID}",
                     artifacts: [
                         [
                             artifactId: 'myapp',
                             classifier: '',
-                            file: 'target/myapp-1.0-SNAPSHOT.war',
+                            file: 'target/myapp-1.0.war',  // Release WAR
                             type: 'war'
                         ]
                     ]
