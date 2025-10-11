@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        NEXUS_URL = "http://54.227.21.154:8081"
+        NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
         NEXUS_CRED_ID = "nexus-credentials-id"
     }
@@ -10,7 +10,9 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git 'https://github.com/admin/my-devops-project.git'
+                git branch: 'main',
+                    credentialsId: 'jenkins-ssh-key',
+                    url: 'git@github.com:nikchand/CICD-mvn-nexus-project.git'
             }
         }
 
@@ -22,12 +24,23 @@ pipeline {
 
         stage('Upload to Nexus') {
             steps {
-                withCredentials([usernamePassword(credentialsId: "${NEXUS_CRED_ID}", passwordVariable: 'PASS', usernameVariable: 'USER')]) {
-                    sh '''
-                    curl -v -u $USER:$PASS --upload-file target/myapp-1.0-SNAPSHOT.war \
-                    ${NEXUS_URL}/repository/${NEXUS_REPO}/myapp/1.0-SNAPSHOT/myapp-1.0-SNAPSHOT.war
-                    '''
-                }
+                nexusArtifactUploader(
+                    nexusVersion: 'nexus3',
+                    protocol: 'http',
+                    nexusUrl: '34.227.103.6:8081',
+                    repository: 'maven-releases-nik',
+                    groupId: 'com.example',
+                    version: '1.0-SNAPSHOT',
+                    credentialsId: 'nexus-credentials-id',
+                    artifacts: [
+                        [
+                            artifactId: 'myapp',
+                            classifier: '',
+                            file: 'target/myapp-1.0-SNAPSHOT.war',
+                            type: 'war'
+                        ]
+                    ]
+                )
             }
         }
 
@@ -38,4 +51,3 @@ pipeline {
         }
     }
 }
-
