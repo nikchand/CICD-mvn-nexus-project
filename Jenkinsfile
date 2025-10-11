@@ -4,8 +4,7 @@ pipeline {
     environment {
         PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Ensure Maven is in PATH
         NEXUS_URL = "http://34.227.103.6:8081"
-        NEXUS_REPO = "maven-releases-nik"
-        NEXUS_CRED_ID = "nexus-creds"   // Updated to match your Jenkins credential
+        NEXUS_CRED_ID = "nexus-creds"  // Your Jenkins credentials ID
     }
 
     stages {
@@ -19,31 +18,39 @@ pipeline {
 
         stage('Build WAR') {
             steps {
-                // Use full Maven path and build the project
                 sh '/usr/bin/mvn clean package'
             }
         }
 
         stage('Upload to Nexus') {
             steps {
-                // Upload the WAR file that Maven actually created
-                nexusArtifactUploader(
-                    nexusVersion: 'nexus3',
-                    protocol: 'http',
-                    nexusUrl: '34.227.103.6:8081',
-                    repository: 'maven-releases-nik',
-                    groupId: 'com.example',
-                    version: '1.0-SNAPSHOT',   // Matches the generated WAR
-                    credentialsId: 'nexus-creds',
-                    artifacts: [
-                        [
-                            artifactId: 'myapp',
-                            classifier: '',
-                            file: 'target/myapp-1.0-SNAPSHOT.war',  // Correct WAR file
-                            type: 'war'
+                script {
+                    // Determine if this is a snapshot or release
+                    def pom = readMavenPom file: 'pom.xml'
+                    def version = pom.version
+                    def artifactFile = "target/myapp-${version}.war"
+                    def repo = version.endsWith('-SNAPSHOT') ? 'maven-snapshots-nik' : 'maven-releases-nik'
+
+                    echo "Uploading ${artifactFile} to repository ${repo}"
+
+                    nexusArtifactUploader(
+                        nexusVersion: 'nexus3',
+                        protocol: 'http',
+                        nexusUrl: '34.227.103.6:8081',
+                        repository: repo,
+                        groupId: pom.groupId,
+                        version: version,
+                        credentialsId: "${NEXUS_CRED_ID}",
+                        artifacts: [
+                            [
+                                artifactId: pom.artifactId,
+                                classifier: '',
+                                file: artifactFile,
+                                type: 'war'
+                            ]
                         ]
-                    ]
-                )
+                    )
+                }
             }
         }
 
