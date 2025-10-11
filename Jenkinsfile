@@ -5,7 +5,7 @@ pipeline {
         PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
-        NEXUS_CRED_ID = "nexus-credentials-id"
+        NEXUS_CRED_ID = "nexus-creds"
     }
 
     stages {
