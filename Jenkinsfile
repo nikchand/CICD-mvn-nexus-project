@@ -9,7 +9,6 @@ pipeline {
         NEXUS_REPO = "maven-releases-nik"
         GROUP_ID = "com.example"
         ARTIFACT_ID = "myapp"
-        VERSION = "" // will set dynamically
     }
 
     stages {
@@ -30,14 +29,15 @@ pipeline {
         stage('Set WAR Path and Version') {
             steps {
                 script {
-                    // Extract version from pom.xml using grep/sed
+                    // Use Maven help plugin to get project version
                     env.VERSION = sh(
-                        script: "grep -m1 '<version>' pom.xml | head -1 | sed 's/.*<version>\\(.*\\)<\\/version>.*/\\1/'",
+                        script: "mvn help:evaluate -Dexpression=project.version -q -DforceStdout",
                         returnStdout: true
                     ).trim()
 
                     env.WAR_FILE = "target/${ARTIFACT_ID}-${env.VERSION}.war"
                     echo "WAR file path: ${env.WAR_FILE}"
+                    echo "Project version: ${env.VERSION}"
                 }
             }
         }
