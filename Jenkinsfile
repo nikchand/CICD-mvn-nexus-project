@@ -2,9 +2,13 @@ pipeline {
     agent any
 
     environment {
-        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Ensure Maven is in PATH
+        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  
         NEXUS_URL = "http://34.227.103.6:8081"
-        NEXUS_CRED_ID = "nexus-creds"  // Your Jenkins credentials ID
+        NEXUS_CRED_ID = "nexus-creds"
+        WAR_FILE = "" // will set dynamically
+        NEXUS_REPO = "maven-releases-nik"
+        GROUP_ID = "com.example"
+        ARTIFACT_ID = "myapp"
     }
 
     stages {
@@ -18,39 +22,41 @@ pipeline {
 
         stage('Build WAR') {
             steps {
-                sh '/usr/bin/mvn clean package'
+                sh 'mvn clean package'
+            }
+        }
+
+        stage('Set WAR Path and Version') {
+            steps {
+                script {
+                    // read pom.xml to get version
+                    def pom = readMavenPom file: 'pom.xml'
+                    env.VERSION = pom.version
+                    env.WAR_FILE = "target/${ARTIFACT_ID}-${env.VERSION}.war"
+                    echo "WAR file path: ${env.WAR_FILE}"
+                }
             }
         }
 
         stage('Upload to Nexus') {
             steps {
-                script {
-                    // Determine if this is a snapshot or release
-                    def pom = readMavenPom file: 'pom.xml'
-                    def version = pom.version
-                    def artifactFile = "target/myapp-${version}.war"
-                    def repo = version.endsWith('-SNAPSHOT') ? 'maven-snapshots-nik' : 'maven-releases-nik'
-
-                    echo "Uploading ${artifactFile} to repository ${repo}"
-
-                    nexusArtifactUploader(
-                        nexusVersion: 'nexus3',
-                        protocol: 'http',
-                        nexusUrl: '34.227.103.6:8081',
-                        repository: repo,
-                        groupId: pom.groupId,
-                        version: version,
-                        credentialsId: "${NEXUS_CRED_ID}",
-                        artifacts: [
-                            [
-                                artifactId: pom.artifactId,
-                                classifier: '',
-                                file: artifactFile,
-                                type: 'war'
-                            ]
+                nexusArtifactUploader(
+                    nexusVersion: 'nexus3',
+                    protocol: 'http',
+                    nexusUrl: "${NEXUS_URL}",
+                    repository: "${NEXUS_REPO}",
+                    groupId: "${GROUP_ID}",
+                    version: "${VERSION}",
+                    credentialsId: "${NEXUS_CRED_ID}",
+                    artifacts: [
+                        [
+                            artifactId: "${ARTIFACT_ID}",
+                            classifier: '',
+                            file: "${WAR_FILE}",
+                            type: 'war'
                         ]
-                    )
-                }
+                    ]
+                )
             }
         }
 
