@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Add Maven binary path
+        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
         NEXUS_CRED_ID = "nexus-credentials-id"
@@ -19,7 +19,7 @@ pipeline {
 
         stage('Build WAR') {
             steps {
-                sh '/usr/bin/mvn clean package'  // Use full path to be extra safe
+                sh '/usr/bin/mvn clean package'
             }
         }
 
@@ -28,11 +28,11 @@ pipeline {
                 nexusArtifactUploader(
                     nexusVersion: 'nexus3',
                     protocol: 'http',
-                    nexusUrl: '34.227.103.6:8081',
-                    repository: 'maven-releases-nik',
+                    nexusUrl: "${env.NEXUS_URL}",
+                    repository: "${env.NEXUS_REPO}",
                     groupId: 'com.example',
                     version: '1.0',
-                    credentialsId: 'nexus-credentials-id',
+                    credentialsId: "${env.NEXUS_CRED_ID}",
                     artifacts: [
                         [
                             artifactId: 'myapp',
