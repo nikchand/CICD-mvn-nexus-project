@@ -17,6 +17,6 @@
 
     - name: Download WAR from Nexus
       ansible.builtin.get_url:
-        url: "http://54.227.21.154:8081/repository/maven-releases-nik/myapp/1.0-SNAPSHOT/myapp-1.0-SNAPSHOT.war"
+        url: "http://34.227.103.6:8081/repository/maven-releases-nik/myapp/1.0-SNAPSHOT/myapp-1.0-SNAPSHOT.war"
         dest: "/opt/tomcat/webapps/myapp.war"
 
