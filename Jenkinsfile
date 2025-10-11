@@ -1,11 +1,13 @@
 pipeline {
     agent any
+
     environment {
-        PATH = "/usr/share/maven/bin:${env.PATH}"
+        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Add Maven binary path
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
         NEXUS_CRED_ID = "nexus-credentials-id"
     }
+
     stages {
         stage('Checkout') {
             steps {
@@ -14,11 +16,13 @@ pipeline {
                     url: 'git@github.com:nikchand/CICD-mvn-nexus-project.git'
             }
         }
+
         stage('Build WAR') {
             steps {
-                sh 'mvn clean package'
+                sh '/usr/bin/mvn clean package'  // Use full path to be extra safe
             }
         }
+
         stage('Upload to Nexus') {
             steps {
                 nexusArtifactUploader(
@@ -40,6 +44,7 @@ pipeline {
                 )
             }
         }
+
         stage('Deploy via Ansible') {
             steps {
                 sh 'ansible-playbook -i ansible/inventory ansible/deploy.yml'
