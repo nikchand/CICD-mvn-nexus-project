@@ -2,10 +2,11 @@ pipeline {
     agent any
 
     environment {
-        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"
+        PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  // Add Maven binary path
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_REPO = "maven-releases-nik"
         NEXUS_CRED_ID = "nexus-creds"
+        MAVEN_CMD = "/usr/bin/mvn"  // full path to Maven
     }
 
     stages {
@@ -19,7 +20,8 @@ pipeline {
 
         stage('Build WAR') {
             steps {
-                sh '/usr/bin/mvn clean package'
+                // Build with Maven and set release version to 1.0
+                sh "${env.MAVEN_CMD} clean package -Drevision=1.0"
             }
         }
 
