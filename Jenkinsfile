@@ -5,7 +5,6 @@ pipeline {
         PATH = "/usr/bin:/usr/share/maven/bin:${env.PATH}"  
         NEXUS_URL = "http://34.227.103.6:8081"
         NEXUS_CRED_ID = "nexus-creds"
-        WAR_FILE = "" // will set dynamically
         NEXUS_REPO = "maven-releases-nik"
         GROUP_ID = "com.example"
         ARTIFACT_ID = "myapp"
@@ -29,24 +28,20 @@ pipeline {
         stage('Set WAR Path and Version') {
             steps {
                 script {
-                    // Get project version from Maven
-                    def version = sh(
+                    // Get project version
+                    env.VERSION = sh(
                         script: "mvn help:evaluate -Dexpression=project.version -q -DforceStdout",
                         returnStdout: true
                     ).trim()
-                    env.VERSION = version
                     echo "Project version: ${env.VERSION}"
 
-                    // Dynamically find the WAR file in target/
-                    def warFiles = sh(
-                        script: "ls target/*.war",
-                        returnStdout: true
-                    ).trim().split("\n")
-                    
+                    // Find WAR dynamically
+                    def warFiles = sh(script: "ls target/*.war", returnStdout: true).trim().split("\n")
                     if (warFiles.length == 0) {
                         error "No WAR file found in target/"
                     }
 
+                    // Set env variable for next stages
                     env.WAR_FILE = warFiles[0]
                     echo "WAR file path: ${env.WAR_FILE}"
                 }
@@ -72,7 +67,7 @@ pipeline {
                             [
                                 artifactId: "${ARTIFACT_ID}",
                                 classifier: '',
-                                file: "${WAR_FILE}",
+                                file: "${env.WAR_FILE}",
                                 type: 'war'
                             ]
                         ]
